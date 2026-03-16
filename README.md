@@ -17,7 +17,7 @@ Open http://localhost:5174 in two browser tabs (one normal + one incognito) to t
 See [DEPLOY.md](./DEPLOY.md) for full step-by-step deployment instructions.
 
 **Client → Netlify** (build from `client/`, publish `client/dist`).
-**Server → Railway or Render** (Node.js, root `server/`, start: `node index.js`).
+**Server → Render** (free Node.js hosting, root `server/`, start: `node index.js`).
 
 ## QuickDraw model
 
