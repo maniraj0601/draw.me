@@ -1,26 +1,34 @@
 #!/usr/bin/env bash
-# Downloads the QuickDraw TFJS model to client/public/model/
-# Source: community TFJS conversion of Google's QuickDraw classifier
+# Downloads the ml5.js DoodleNet QuickDraw model to client/public/model/
+# Source: https://cdn.jsdelivr.net/gh/ml5js/ml5-data-and-models@master/models/doodlenet/
 
 set -e
-MODEL_DIR="$(dirname "$0")/../client/public/model"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MODEL_DIR="$SCRIPT_DIR/../client/public/model"
 mkdir -p "$MODEL_DIR"
 
-BASE_URL="https://raw.githubusercontent.com/yining1023/doodle_model/master/model3"
+BASE="https://cdn.jsdelivr.net/gh/ml5js/ml5-data-and-models@master/models/doodlenet"
 
 echo "Downloading model.json..."
-curl -L "$BASE_URL/model.json" -o "$MODEL_DIR/model.json"
+curl -L "$BASE/model.json" -o "$MODEL_DIR/model.json"
 
-echo "Downloading weight shards..."
-for i in $(seq 1 10); do
-  FILE="group1-shard${i}of10.bin"
-  STATUS=$(curl -o "$MODEL_DIR/$FILE" -w "%{http_code}" -L --fail --silent "$BASE_URL/$FILE" 2>/dev/null || echo "404")
-  if [ "$STATUS" = "404" ] || [ "$STATUS" = "000" ]; then
-    rm -f "$MODEL_DIR/$FILE"
-    echo "Shard $i not found, stopping."
+echo "Downloading class labels..."
+curl -L "$BASE/class_names.txt" -o "$MODEL_DIR/class_names.txt"
+
+echo "Downloading weight shard..."
+# Detect shard filename from model.json
+SHARD=$(python3 -c "
+import json
+m = json.load(open('$MODEL_DIR/model.json'))
+for entry in m.get('weightsManifest', []):
+    for p in entry.get('paths', []):
+        print(p)
+        break
     break
-  fi
-  echo "Downloaded $FILE"
-done
+" 2>/dev/null || echo "group1-shard1of1.bin")
 
-echo "Model downloaded to $MODEL_DIR"
+echo "Shard: $SHARD"
+curl -L "$BASE/$SHARD" -o "$MODEL_DIR/$SHARD"
+
+echo "Done. Model downloaded to $MODEL_DIR"
+ls -lh "$MODEL_DIR"

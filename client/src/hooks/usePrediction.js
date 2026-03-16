@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { predict, getModel } from '../lib/model';
-import { WORDS } from '../lib/words';
 
 const INTERVAL_MS = 500;
 
@@ -22,7 +21,7 @@ export default function usePrediction({ targetWord, onWin }) {
       const canvas = canvasRef.current;
       if (!canvas || !getModel()) return;
 
-      const results = predict(canvas, WORDS);
+      const results = predict(canvas);
       setPredictions(results);
 
       if (!hasEmittedWin.current && results.length > 0 && targetWordRef.current) {

@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
-// Mock TF.js — we don't want to load a real model in unit tests
 vi.mock('@tensorflow/tfjs', () => ({
   loadLayersModel: vi.fn(),
   browser: { fromPixels: vi.fn() },
@@ -9,6 +8,9 @@ vi.mock('@tensorflow/tfjs', () => ({
   image: { resizeBilinear: vi.fn() },
   expandDims: vi.fn(),
 }));
+
+// Mock fetch for class_names.txt
+global.fetch = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
@@ -19,6 +21,7 @@ describe('model loader', () => {
   test('loadModel resolves with a model object', async () => {
     const tf = await import('@tensorflow/tfjs');
     tf.loadLayersModel.mockResolvedValueOnce({ predict: vi.fn() });
+    global.fetch.mockResolvedValueOnce({ text: () => Promise.resolve('cat\ndog\nfish') });
 
     const { loadModel } = await import('../model');
     const model = await loadModel();
@@ -29,6 +32,7 @@ describe('model loader', () => {
     const tf = await import('@tensorflow/tfjs');
     const fakeModel = { predict: vi.fn() };
     tf.loadLayersModel.mockResolvedValue(fakeModel);
+    global.fetch.mockResolvedValue({ text: () => Promise.resolve('cat\ndog') });
 
     const { loadModel } = await import('../model');
     const first = await loadModel();
@@ -48,18 +52,16 @@ describe('predict', () => {
     const { predict } = await import('../model');
     const canvas = document.createElement('canvas');
     canvas.width = 28; canvas.height = 28;
-    expect(predict(canvas, ['cat', 'dog'])).toEqual([]);
+    expect(predict(canvas)).toEqual([]);
   });
 
   test('returns top 5 predictions sorted by confidence desc', async () => {
     const tf = await import('@tensorflow/tfjs');
-    // Mock predict returning 3 scores
     const scores = new Float32Array([0.1, 0.7, 0.2]);
     tf.loadLayersModel.mockResolvedValueOnce({
-      predict: vi.fn().mockReturnValue({ dataSync: () => scores, dispose: vi.fn() }),
+      predict: vi.fn().mockReturnValue({ dataSync: () => scores }),
     });
     tf.tidy.mockImplementation(fn => fn());
-    // expandDims is called as a chained method on the tensor, not as tf.expandDims()
     const tensorChain = {
       div: vi.fn().mockReturnThis(),
       sub: vi.fn().mockReturnThis(),
@@ -68,11 +70,12 @@ describe('predict', () => {
     };
     tf.browser.fromPixels.mockReturnValue(tensorChain);
     tf.image.resizeBilinear.mockReturnValue(tensorChain);
+    global.fetch.mockResolvedValueOnce({ text: () => Promise.resolve('cat\ndog\nfish') });
 
     const { loadModel, predict } = await import('../model');
     await loadModel();
     const canvas = document.createElement('canvas');
-    const results = predict(canvas, ['cat', 'dog', 'fish']);
+    const results = predict(canvas);
     expect(results[0].confidence).toBeGreaterThanOrEqual(results[1]?.confidence ?? 0);
   });
 });
