@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import confetti from 'canvas-confetti';
 import socket from '../lib/socket';
 import Canvas from '../components/Canvas';
 import Prediction from '../components/Prediction';
@@ -29,6 +30,13 @@ export default function Game() {
   const [opponentLeft, setOpponentLeft]         = useState(false);
 
   const timerRef = useRef(null);
+
+  // Pre-populate own score so it's visible from game start
+  useEffect(() => {
+    if (playerName) {
+      setScores(prev => ({ [playerName]: 0, ...prev }));
+    }
+  }, [playerName]);
 
   // Clear the canvas imperatively
   const clearCanvas = useCallback(() => {
@@ -92,6 +100,13 @@ export default function Game() {
       setScores(finalScores);
       setGameOver({ winner });
       setGamePhase('gameover');
+      if (winner === playerName) {
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.6 },
+        });
+      }
     });
 
     socket.on('play_again_waiting', () => setPlayAgainWaiting(true));
@@ -112,6 +127,7 @@ export default function Game() {
     socket.on('opponent_rejoined', ({ gameState }) => {
       if (gameState.scores) setScores(gameState.scores);
       setOpponentStatus('Drawing...');
+      setOpponentLeft(false); // dismiss the "opponent left" modal
     });
 
     return () => {
@@ -153,12 +169,14 @@ export default function Game() {
         <div className="w-64 p-4 flex flex-col gap-4 border-l border-warm-100">
           <Prediction predictions={predictions} opponentStatus={opponentStatus} />
 
-          <div className="flex flex-col gap-2">
-            {Object.entries(scores).map(([name, score]) => (
-              <PlayerCard key={name} name={name} score={score} isYou={name === playerName} />
-            ))}
-          </div>
         </div>
+      </div>
+
+      {/* Bottom bar — score cards */}
+      <div className="bg-white border-t border-warm-100 px-6 py-3 flex items-center justify-center gap-8">
+        {Object.entries(scores).map(([name, score]) => (
+          <PlayerCard key={name} name={name} score={score} isYou={name === playerName} />
+        ))}
       </div>
 
       {/* Opponent left modal */}

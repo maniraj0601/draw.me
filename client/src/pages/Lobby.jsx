@@ -22,6 +22,14 @@ export default function Lobby() {
     }
   }, []);
 
+  // Reconnect after page refresh — re-emit join_room so server restores player slot
+  useEffect(() => {
+    if (roomId && playerName) {
+      socket.connect();
+      socket.emit('join_room', { roomId, playerName });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     socket.on('room_joined', ({ players: p }) => setPlayers(p));
     socket.on('opponent_joined', ({ playerName: name }) => {
@@ -84,17 +92,24 @@ export default function Lobby() {
         </div>
       </div>
 
-      {/* Model loading in lobby */}
-      {!modelReady && (
-        <p className="text-warm-600 font-semibold text-sm mb-4 animate-pulse">⏳ Loading AI model...</p>
-      )}
-
       <button
         onClick={handleStart}
         disabled={!canStart}
-        className="bg-warm-500 hover:bg-warm-600 disabled:opacity-40 text-white font-black rounded-2xl px-10 py-4 text-xl transition-colors shadow-md"
+        className="bg-warm-500 hover:bg-warm-600 disabled:opacity-40 text-white font-black rounded-2xl px-10 py-4 text-xl transition-colors shadow-md flex items-center gap-2"
       >
-        {players.length < 2 ? 'Waiting for opponent...' : '🚀 Start Game'}
+        {players.length < 2 ? (
+          'Waiting for opponent...'
+        ) : !modelReady ? (
+          <>
+            <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            </svg>
+            Loading AI...
+          </>
+        ) : (
+          '🚀 Start Game'
+        )}
       </button>
     </div>
   );
