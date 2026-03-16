@@ -36,7 +36,7 @@ export default function useCanvas() {
     ctx.beginPath();
     ctx.moveTo(lastPos.current.x, lastPos.current.y);
     ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = '#1c1c1c';
+    ctx.strokeStyle = '#000000';
     ctx.lineWidth = currentBrushSize;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
