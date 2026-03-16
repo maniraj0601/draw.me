@@ -17,9 +17,7 @@ const ROUND_DURATION = 60; // seconds
 
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL
-      ? process.env.CLIENT_URL
-      : (origin, cb) => cb(null, true), // allow any localhost origin in dev
+    origin: process.env.CLIENT_URL || true, // true = allow all origins in dev
     methods: ['GET', 'POST'],
   },
 });
