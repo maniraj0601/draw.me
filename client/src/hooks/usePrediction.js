@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { predict, getModel } from '../lib/model';
 import { WORDS } from '../lib/words';
 
@@ -33,6 +33,13 @@ export default function usePrediction({ targetWord, onWin }) {
     intervalRef.current = null;
     setPredictions([]);
     hasEmittedWin.current = false;
+  }, []);
+
+  // Clear interval on unmount
+  useEffect(() => {
+    return () => {
+      clearInterval(intervalRef.current);
+    };
   }, []);
 
   return { predictions, startPredicting, stopPredicting };

@@ -1,9 +1,12 @@
 import { useEffect, useCallback, useRef } from 'react';
 import socket from '../lib/socket';
 
+// Ref-count connections to handle React StrictMode double-mount safely
+let connectionCount = 0;
+
 /**
  * Manages a socket.io connection and exposes emitters.
- * Connects on mount, disconnects on unmount.
+ * Connects on first mount, disconnects when last consumer unmounts.
  * Handlers are read from a ref on each event, preventing stale closures.
  *
  * @param {Object} handlers - map of event name → callback
@@ -13,7 +16,8 @@ export default function useSocket(handlers = {}) {
   handlersRef.current = handlers;
 
   useEffect(() => {
-    socket.connect();
+    connectionCount += 1;
+    if (connectionCount === 1) socket.connect();
 
     // Stable wrapper per event — reads latest handler from ref
     const wrappers = {};
@@ -24,7 +28,8 @@ export default function useSocket(handlers = {}) {
 
     return () => {
       Object.entries(wrappers).forEach(([event, fn]) => socket.off(event, fn));
-      socket.disconnect();
+      connectionCount -= 1;
+      if (connectionCount === 0) socket.disconnect();
     };
   }, []);
 

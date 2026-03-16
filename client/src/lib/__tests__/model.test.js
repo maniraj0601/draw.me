@@ -25,14 +25,15 @@ describe('model loader', () => {
     expect(model).toHaveProperty('predict');
   });
 
-  test('loadModel caches — calls tf.loadLayersModel only once', async () => {
+  test('loadModel caches — returns same instance and calls tf.loadLayersModel only once', async () => {
     const tf = await import('@tensorflow/tfjs');
     const fakeModel = { predict: vi.fn() };
     tf.loadLayersModel.mockResolvedValue(fakeModel);
 
     const { loadModel } = await import('../model');
-    await loadModel();
-    await loadModel();
+    const first = await loadModel();
+    const second = await loadModel();
+    expect(first).toBe(second);
     expect(tf.loadLayersModel).toHaveBeenCalledTimes(1);
   });
 
@@ -55,7 +56,7 @@ describe('predict', () => {
     // Mock predict returning 3 scores
     const scores = new Float32Array([0.1, 0.7, 0.2]);
     tf.loadLayersModel.mockResolvedValueOnce({
-      predict: vi.fn().mockReturnValue({ dataSync: () => scores }),
+      predict: vi.fn().mockReturnValue({ dataSync: () => scores, dispose: vi.fn() }),
     });
     tf.tidy.mockImplementation(fn => fn());
     // expandDims is called as a chained method on the tensor, not as tf.expandDims()

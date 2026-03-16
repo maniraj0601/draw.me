@@ -23,20 +23,22 @@ describe('useCanvas', () => {
     expect(result.current.brushSize).toBe(10);
   });
 
-  test('clearCanvas fills canvas with white', () => {
+  test('clearCanvas fills entire canvas with white', () => {
     const { result } = renderHook(() => useCanvas());
     const canvas = makeCanvas();
     const ctx = canvas.getContext('2d');
 
     act(() => result.current.clearCanvas(canvas));
 
-    // jest-canvas-mock tracks fillStyle and fillRect calls rather than actual pixels
-    // Verify clearCanvas sets white fill style and covers full canvas dimensions
+    // jest-canvas-mock tracks draw calls — verify fillStyle and full-canvas fillRect
     expect(ctx.fillStyle).toBe('#ffffff');
-    expect(ctx.__getDrawCalls()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'fillRect' }),
-      ])
+    const drawCalls = ctx.__getDrawCalls();
+    const fillRectCall = drawCalls.find(
+      (c) => c.type === 'fillRect' &&
+             c.props.x === 0 && c.props.y === 0 &&
+             c.props.width === canvas.width &&
+             c.props.height === canvas.height
     );
+    expect(fillRectCall).toBeDefined();
   });
 });

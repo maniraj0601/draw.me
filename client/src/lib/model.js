@@ -6,12 +6,17 @@ import * as tf from '@tensorflow/tfjs';
 // Override with VITE_MODEL_URL env var to point to a CDN-hosted model.json.
 const MODEL_URL = import.meta.env.VITE_MODEL_URL || '/model/model.json';
 
+let _modelPromise = null;
 let _model = null;
 
-export async function loadModel() {
-  if (_model) return _model;
-  _model = await tf.loadLayersModel(MODEL_URL);
-  return _model;
+export function loadModel() {
+  if (!_modelPromise) {
+    _modelPromise = tf.loadLayersModel(MODEL_URL).then((m) => {
+      _model = m;
+      return m;
+    });
+  }
+  return _modelPromise;
 }
 
 export function getModel() {
@@ -30,7 +35,6 @@ export function predict(canvas, labels) {
   if (!_model) return [];
 
   return tf.tidy(() => {
-    // Resize canvas to 28x28 grayscale
     const img = tf.browser.fromPixels(canvas, 1); // 1 channel = grayscale
     const resized = tf.image.resizeBilinear(img, [28, 28]);
     // Normalise 0-255 → 0-1, invert (QuickDraw: white bg = 0, black strokes = 1)
@@ -39,6 +43,7 @@ export function predict(canvas, labels) {
 
     const output = _model.predict(batched);
     const scores = Array.from(output.dataSync());
+    output.dispose(); // prevent tensor leak
 
     return scores
       .map((confidence, i) => ({ label: labels[i] || `class_${i}`, confidence }))
