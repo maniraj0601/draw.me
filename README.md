@@ -10,18 +10,14 @@ bash scripts/download-model.sh
 npm run dev
 ```
 
-Open http://localhost:5173 in two browser tabs to test locally.
+Open http://localhost:5174 in two browser tabs (one normal + one incognito) to test locally.
 
 ## Deployment
 
-**Client → Vercel:**
-1. Set `VITE_SOCKET_URL` to your server URL in Vercel environment variables.
-2. Deploy the `client/` directory as the Vercel root.
+See [DEPLOY.md](./DEPLOY.md) for full step-by-step deployment instructions.
 
-**Server → Railway or Render:**
-1. Set `CLIENT_URL` to your Vercel app URL (for CORS).
-2. Set `PORT` (Railway sets this automatically).
-3. Start command: `node index.js`
+**Client → Netlify** (build from `client/`, publish `client/dist`).
+**Server → Railway or Render** (Node.js, root `server/`, start: `node index.js`).
 
 ## QuickDraw model
 
