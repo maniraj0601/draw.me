@@ -1,163 +1,131 @@
 # DRAW.ME — Deployment Guide
 
-Two pieces to deploy:
-- **Client** (React app) → Netlify
-- **Server** (Node.js + Socket.io) → Railway
+## Why two services?
 
-Deploy the server first — you need its URL before configuring the client.
+DRAW.ME has two parts with very different hosting requirements:
+
+| Part | What it is | Can use Netlify/Vercel? |
+|------|-----------|------------------------|
+| **Client** | React app — static files | ✅ Yes |
+| **Server** | Node.js + Socket.io — persistent process | ❌ No |
+
+**Netlify and Vercel are serverless** — they run short-lived functions per request, with no shared memory between calls. Socket.io requires a *persistent* server process that holds open WebSocket connections and keeps room state in memory. It physically cannot run on Netlify or Vercel.
+
+The server must go on a platform that runs real Node.js processes: **Railway** or **Render**. Both have free tiers and connect via GitHub — one new account, same as Netlify.
 
 ---
 
-## Part 1 — Deploy the server to Railway
+## Stack decision
 
-### 1. Create a Railway account
-Go to [railway.app](https://railway.app) and sign up with GitHub.
+- **Client → Netlify** (static deploy, free)
+- **Server → Railway** (Node.js persistent server, free tier)
 
-### 2. Create a new project
-- Click **New Project** → **Deploy from GitHub repo**
-- Select your `draw.me` repository
-- Railway will detect it as a Node.js project
+> **Render** is a valid alternative to Railway — steps are nearly identical. See the Render section at the bottom if you prefer it.
 
-### 3. Set the root directory
-Railway needs to know the server lives in `/server`, not the repo root.
-- Go to your service → **Settings** → **Source**
-- Set **Root Directory** to `server`
+Deploy the **server first** — you need its URL before configuring the client.
 
-### 4. Set the start command
-- Still in **Settings** → **Deploy**
-- Set **Start Command** to: `node index.js`
+---
 
-### 5. Add environment variables
-Go to your service → **Variables** → add:
+## Part 1 — Server on Railway
+
+### 1. Create account
+Go to [railway.app](https://railway.app) → **Login with GitHub**.
+
+### 2. New project
+Click **New Project** → **Deploy from GitHub repo** → select your `draw.me` repo.
+
+### 3. Set root directory
+The server lives in `/server`, not the repo root.
+- Service → **Settings** → **Source** → set **Root Directory** to `server`
+
+### 4. Set start command
+- Service → **Settings** → **Deploy** → set **Start Command** to `node index.js`
+
+### 5. Add environment variable
+Service → **Variables** → add:
 
 | Key | Value |
 |-----|-------|
-| `CLIENT_URL` | *(leave blank for now — fill in after Netlify deploy)* |
+| `CLIENT_URL` | *(leave blank for now — fill in after client deploy)* |
 
-Railway sets `PORT` automatically — do not add it manually.
+> Railway sets `PORT` automatically. Do not add it manually.
 
 ### 6. Deploy
-Click **Deploy**. Wait for the build to finish (green checkmark).
+Click **Deploy**. Wait for the green checkmark.
 
 ### 7. Get your server URL
-Go to **Settings** → **Networking** → **Generate Domain**.
-You'll get a URL like `https://drawme-server-production.up.railway.app`.
+**Settings** → **Networking** → **Generate Domain** → copy the URL.
 
-**Copy this URL — you need it in the next step.**
+Example: `https://drawme-server-production.up.railway.app`
+
+**Save this — you need it in Part 2.**
 
 ---
 
-## Part 2 — Deploy the client to Netlify
+## Part 2 — Client on Netlify
 
-### 1. Create a Netlify account
-Go to [netlify.com](https://netlify.com) and sign up with GitHub.
+### 1. Create account
+Go to [netlify.com](https://netlify.com) → **Sign up with GitHub**.
 
-### 2. Create a new site
-- Click **Add new site** → **Import an existing project**
-- Choose **GitHub** → select your `draw.me` repository
+### 2. New site
+**Add new site** → **Import an existing project** → GitHub → select your `draw.me` repo.
 
-### 3. Configure build settings
-Netlify will ask for build configuration. Set these exactly:
+### 3. Build settings
 
 | Setting | Value |
 |---------|-------|
-| **Base directory** | `client` |
-| **Build command** | `npm run build` |
-| **Publish directory** | `client/dist` |
+| Base directory | `client` |
+| Build command | `npm run build` |
+| Publish directory | `client/dist` |
 
-### 4. Add environment variables
-Before deploying, click **Show advanced** → **Add variable**:
-
-| Key | Value |
-|-----|-------|
-| `VITE_SOCKET_URL` | `https://your-railway-url.up.railway.app` ← paste your Railway URL from Part 1 |
-
-### 5. Deploy
-Click **Deploy site**. Wait for the build to finish (~2 min).
-
-### 6. Get your Netlify URL
-Netlify gives you a URL like `https://drawme-abc123.netlify.app`.
-You can rename it under **Site configuration** → **Change site name**.
-
-**Copy this URL — you need it for the final step.**
-
----
-
-## Part 3 — Wire them together (CORS)
-
-Now that both are deployed, go back to Railway:
-
-- Open your server service → **Variables**
-- Set `CLIENT_URL` to your Netlify URL (e.g. `https://drawme-abc123.netlify.app`)
-
-Railway will automatically redeploy with the new variable.
-
----
-
-## Part 4 — Upload the AI model to Netlify
-
-The QuickDraw model files are gitignored (too large for git). You need to get them into the Netlify deploy.
-
-**Option A — Upload via Netlify CLI (recommended)**
-
-```bash
-# Install Netlify CLI
-npm install -g netlify-cli
-
-# Log in
-netlify login
-
-# From the draw-me root, deploy with the model files included
-cd /path/to/draw-me
-netlify deploy --dir=client/dist --prod
-```
-
-Wait — this requires building locally first. Full flow:
-```bash
-cd /path/to/draw-me
-
-# Download model if not already present
-bash scripts/download-model.sh
-
-# Build the client (model files in public/ get copied to dist/ automatically)
-cd client
-VITE_SOCKET_URL=https://your-railway-url.up.railway.app npm run build
-
-# Deploy dist/ to Netlify
-netlify deploy --dir=dist --prod
-```
-
-**Option B — Set VITE_MODEL_URL to the CDN**
-
-Skip bundling the model entirely. In Netlify environment variables, add:
+### 4. Environment variables
+Click **Show advanced** → **Add variable**:
 
 | Key | Value |
 |-----|-------|
+| `VITE_SOCKET_URL` | your Railway URL from Part 1 |
 | `VITE_MODEL_URL` | `https://cdn.jsdelivr.net/gh/ml5js/ml5-data-and-models@master/models/doodlenet/model.json` |
 
-The model loads from the CDN at runtime instead of from your deploy. Slightly slower on first load but zero setup required.
+> Setting `VITE_MODEL_URL` to the CDN means the AI model loads at runtime — no need to bundle the 2MB model file into your deploy. Recommended.
 
-> This is the easiest option for a first deploy.
+### 5. Deploy
+Click **Deploy site**. Takes ~2 minutes.
+
+### 6. Get your Netlify URL
+Example: `https://drawme-abc123.netlify.app`
+
+Rename it under **Site configuration** → **Change site name** if you want.
+
+**Save this — you need it for Part 3.**
 
 ---
 
-## Verification checklist
+## Part 3 — Wire them together
 
-After both are deployed:
+Back on Railway, set the CORS variable so the server accepts requests from your client:
 
-- [ ] Open your Netlify URL in two browser tabs (normal + incognito)
-- [ ] Wait for the AI model spinner to disappear on both tabs
-- [ ] Tab 1: enter a name → Create Room → note the Room ID
-- [ ] Tab 2: enter a different name → Join Room → paste ID → Go
+- Service → **Variables** → set `CLIENT_URL` to your Netlify URL
+
+Railway redeploys automatically.
+
+---
+
+## Part 4 — Verify it works
+
+Open your Netlify URL in **two browser tabs** (one normal, one incognito):
+
+- [ ] AI model spinner disappears on both tabs
+- [ ] Tab 1: enter name → **Create Room** → note the Room ID
+- [ ] Tab 2: enter different name → **Join Room** → paste ID → **Go**
 - [ ] Both tabs show Lobby with two player slots filled
-- [ ] Either player clicks Start Game → game screen appears
+- [ ] Either player clicks **Start Game**
 - [ ] Draw something → AI predictions appear in the sidebar
 - [ ] Timer counts down from 60
 
-If the socket fails to connect, check:
-1. `VITE_SOCKET_URL` on Netlify points to the correct Railway URL (no trailing slash)
-2. `CLIENT_URL` on Railway points to the correct Netlify URL (no trailing slash)
-3. Railway service is running (not crashed) — check logs under **Deployments**
+**If socket fails to connect:**
+1. `VITE_SOCKET_URL` on Netlify — correct Railway URL, no trailing slash
+2. `CLIENT_URL` on Railway — correct Netlify URL, no trailing slash
+3. Railway service is running — check **Deployments** → **Logs**
 
 ---
 
@@ -166,5 +134,39 @@ If the socket fails to connect, check:
 | Service | Variable | Value |
 |---------|----------|-------|
 | Netlify | `VITE_SOCKET_URL` | `https://your-server.up.railway.app` |
-| Netlify | `VITE_MODEL_URL` | *(optional — CDN URL if not bundling model)* |
+| Netlify | `VITE_MODEL_URL` | CDN URL above (recommended) |
 | Railway | `CLIENT_URL` | `https://your-app.netlify.app` |
+
+---
+
+## Alternative: Server on Render instead of Railway
+
+If you prefer Render, the steps are nearly identical:
+
+### 1. Create account
+Go to [render.com](https://render.com) → **Sign in with GitHub**.
+
+### 2. New Web Service
+**New** → **Web Service** → connect your `draw.me` repo.
+
+### 3. Configure
+
+| Setting | Value |
+|---------|-------|
+| Root Directory | `server` |
+| Runtime | `Node` |
+| Build Command | `npm install` |
+| Start Command | `node index.js` |
+
+### 4. Environment variables
+Add `CLIENT_URL` (same as Railway step 5 above).
+
+### 5. Deploy
+Click **Create Web Service**.
+
+### 6. Get your URL
+Render gives you a URL like `https://drawme-server.onrender.com`.
+
+> **Note:** Render's free tier spins down after 15 minutes of inactivity — the first connection after idle takes ~30 seconds to wake up. Railway's free tier does not have this limitation.
+
+Everything else (Netlify setup, wiring, verification) is identical — just use your Render URL wherever Railway URL is mentioned.
