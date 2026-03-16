@@ -57,7 +57,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-warm-50 flex flex-col items-center justify-center p-4 font-display">
+    <div className="h-full overflow-auto bg-warm-50 flex flex-col items-center justify-center p-4 font-display">
       {/* Logo */}
       <div className="mb-10 text-center">
         <h1 className="text-6xl font-black text-gray-900 tracking-tight">
@@ -120,7 +120,7 @@ export default function Home() {
           <div className="mt-4 flex gap-2">
             <input
               type="text"
-              placeholder="Room ID (e.g. BLUE-TIGER-42)"
+              placeholder="3-digit room code"
               value={roomInput}
               onChange={e => setRoomInput(e.target.value.toUpperCase())}
               className="flex-1 border-2 border-warm-200 rounded-xl px-4 py-2 font-mono font-bold text-sm focus:outline-none focus:border-warm-500"

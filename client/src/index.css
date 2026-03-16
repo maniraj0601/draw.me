@@ -6,8 +6,14 @@
   font-family: 'Nunito', sans-serif;
 }
 
+html,
 body {
+  height: 100%;
+  overflow: hidden;
   background-color: #fef9ec;
-  min-height: 100vh;
   margin: 0;
+}
+
+#root {
+  height: 100%;
 }

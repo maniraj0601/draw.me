@@ -42,7 +42,8 @@ export default function Lobby() {
         return [...prev, { name, score: 0 }];
       });
     };
-    const onStartRound = () => navigate(`/game/${roomId}`);
+    const onStartRound = ({ word, round, duration, targetWins }) =>
+      navigate(`/game/${roomId}`, { state: { word, round, duration, targetWins } });
     const onRoomError = ({ message }) => {
       // Room gone after page refresh — navigate home with an error
       sessionStorage.removeItem('drawme_room_id');
@@ -81,7 +82,7 @@ export default function Lobby() {
   const canStart = players.length === 2 && modelReady;
 
   return (
-    <div className="min-h-screen bg-warm-50 flex flex-col items-center justify-center p-4 font-display">
+    <div className="h-full overflow-auto bg-warm-50 flex flex-col items-center justify-center p-4 font-display">
       <h1 className="text-4xl font-black mb-8">✏️ DRAW<span className="text-warm-500">.ME</span></h1>
 
       {/* Room ID badge */}
