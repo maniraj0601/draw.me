@@ -22,28 +22,34 @@ export default function Lobby() {
     }
   }, []);
 
-  // Reconnect after page refresh — re-emit join_room so server restores player slot
+  // Reconnect after page refresh — only re-emit if socket is not already connected
+  // (on fresh navigation from Home, the socket is already connected and room was already joined)
   useEffect(() => {
-    if (roomId && playerName) {
+    if (roomId && playerName && !socket.connected) {
       socket.connect();
       socket.emit('join_room', { roomId, playerName });
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    socket.on('room_joined', ({ players: p }) => setPlayers(p));
-    socket.on('opponent_joined', ({ playerName: name }) => {
+    const onRoomJoined = ({ players: p }) => setPlayers(p);
+    const onOpponentJoined = ({ playerName: name }) => {
       setPlayers(prev => {
         if (prev.some(p => p.name === name)) return prev;
         return [...prev, { name, score: 0 }];
       });
-    });
-    socket.on('start_round', () => navigate(`/game/${roomId}`));
+    };
+    const onStartRound = () => navigate(`/game/${roomId}`);
+
+    socket.on('room_joined', onRoomJoined);
+    socket.on('opponent_joined', onOpponentJoined);
+    socket.on('start_round', onStartRound);
 
     return () => {
-      socket.off('room_joined');
-      socket.off('opponent_joined');
-      socket.off('start_round');
+      socket.off('room_joined', onRoomJoined);
+      socket.off('opponent_joined', onOpponentJoined);
+      socket.off('start_round', onStartRound);
     };
   }, [roomId, navigate]);
 

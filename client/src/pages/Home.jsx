@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadModel } from '../lib/model';
 import socket from '../lib/socket';
@@ -11,6 +11,9 @@ export default function Home() {
   const [modelStatus, setModelStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
   const [roomError, setRoomError]     = useState('');
 
+  const playerNameRef = useRef(playerName);
+  playerNameRef.current = playerName;
+
   // Load TF.js model on mount — gate all actions behind this
   useEffect(() => {
     loadModel()
@@ -22,19 +25,22 @@ export default function Home() {
   useEffect(() => {
     socket.connect();
 
-    socket.on('room_joined', ({ roomId }) => {
+    const onRoomJoined = ({ roomId }) => {
       sessionStorage.setItem('drawme_room_id', roomId);
-      sessionStorage.setItem('drawme_player_name', playerName);
+      sessionStorage.setItem('drawme_player_name', playerNameRef.current);
       navigate(`/lobby/${roomId}`);
-    });
+    };
+    const onRoomError = ({ message }) => setRoomError(message);
 
-    socket.on('room_error', ({ message }) => setRoomError(message));
+    socket.on('room_joined', onRoomJoined);
+    socket.on('room_error', onRoomError);
 
     return () => {
-      socket.off('room_joined');
-      socket.off('room_error');
+      socket.off('room_joined', onRoomJoined);
+      socket.off('room_error', onRoomError);
     };
-  }, [playerName, navigate]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigate]);
 
   const canProceed = modelStatus === 'ready' && playerName.trim().length > 0;
 

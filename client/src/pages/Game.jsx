@@ -58,7 +58,7 @@ export default function Game() {
 
   // Socket events
   useEffect(() => {
-    socket.on('start_round', ({ word: w, round: r, duration }) => {
+    const onStartRound = ({ word: w, round: r, duration }) => {
       setWord(w);
       setRound(r);
       setTimeLeft(duration);
@@ -76,9 +76,9 @@ export default function Game() {
         setTimeLeft(t);
         if (t <= 0) clearInterval(timerRef.current);
       }, 1000);
-    });
+    };
 
-    socket.on('round_result', (result) => {
+    const onRoundResult = (result) => {
       stopPredicting();
       clearInterval(timerRef.current);
       setScores(result.scores);
@@ -87,14 +87,14 @@ export default function Game() {
       if (result.winner && result.winner !== playerName) {
         setOpponentStatus('FOUND IT! 🎉');
       }
-    });
+    };
 
     // round_timeout is informational only; server always emits round_result after
-    socket.on('round_timeout', () => {
+    const onRoundTimeout = () => {
       setOpponentStatus("Time's up");
-    });
+    };
 
-    socket.on('game_over', ({ winner, finalScores }) => {
+    const onGameOver = ({ winner, finalScores }) => {
       stopPredicting();
       clearInterval(timerRef.current);
       setScores(finalScores);
@@ -107,41 +107,52 @@ export default function Game() {
           origin: { y: 0.6 },
         });
       }
-    });
+    };
 
-    socket.on('play_again_waiting', () => setPlayAgainWaiting(true));
+    const onPlayAgainWaiting = () => setPlayAgainWaiting(true);
 
-    socket.on('play_again_start', () => {
+    const onPlayAgainStart = () => {
       setPlayAgainWaiting(false);
       setGameOver(null);
       setGamePhase('waiting');
       navigate(`/lobby/${roomId}`);
-    });
+    };
 
-    socket.on('opponent_left', () => {
+    const onOpponentLeft = () => {
       stopPredicting();
       clearInterval(timerRef.current);
       setOpponentLeft(true);
-    });
+    };
 
-    socket.on('opponent_rejoined', ({ gameState }) => {
+    const onOpponentRejoined = ({ gameState }) => {
       if (gameState.scores) setScores(gameState.scores);
       setOpponentStatus('Drawing...');
       setOpponentLeft(false); // dismiss the "opponent left" modal
-    });
+    };
+
+    socket.on('start_round', onStartRound);
+    socket.on('round_result', onRoundResult);
+    socket.on('round_timeout', onRoundTimeout);
+    socket.on('game_over', onGameOver);
+    socket.on('play_again_waiting', onPlayAgainWaiting);
+    socket.on('play_again_start', onPlayAgainStart);
+    socket.on('opponent_left', onOpponentLeft);
+    socket.on('opponent_rejoined', onOpponentRejoined);
 
     return () => {
-      socket.off('start_round');
-      socket.off('round_result');
-      socket.off('round_timeout');
-      socket.off('game_over');
-      socket.off('play_again_waiting');
-      socket.off('play_again_start');
-      socket.off('opponent_left');
-      socket.off('opponent_rejoined');
+      socket.off('start_round', onStartRound);
+      socket.off('round_result', onRoundResult);
+      socket.off('round_timeout', onRoundTimeout);
+      socket.off('game_over', onGameOver);
+      socket.off('play_again_waiting', onPlayAgainWaiting);
+      socket.off('play_again_start', onPlayAgainStart);
+      socket.off('opponent_left', onOpponentLeft);
+      socket.off('opponent_rejoined', onOpponentRejoined);
       clearInterval(timerRef.current);
     };
-  }, [roomId, playerName, navigate, startPredicting, stopPredicting, clearCanvas, handleWin]);
+  // Stable refs: startPredicting, stopPredicting, clearCanvas, handleWin are all stable callbacks
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, playerName, navigate]);
 
   const handlePlayAgain = () => {
     socket.emit('play_again_vote', { roomId });
