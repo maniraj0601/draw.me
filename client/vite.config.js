@@ -13,6 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    setupFiles: ['./src/test-setup.js'],
+    globals: true,
+    setupFiles: ['./src/jest-shim.js', './src/test-setup.js'],
   },
 });
