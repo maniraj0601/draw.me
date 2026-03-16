@@ -54,6 +54,14 @@ describe('joinRoom', () => {
     const result = joinRoom(room.id, 'Carol', 'socket-3');
     expect(result).toEqual({ error: 'in_progress' });
   });
+
+  test('returns { error: "in_progress" } when room status is "between_rounds"', () => {
+    const room = createRoom('Alice', 'socket-1');
+    joinRoom(room.id, 'Bob', 'socket-2');
+    room.status = 'between_rounds';
+    const result = joinRoom(room.id, 'Carol', 'socket-3');
+    expect(result).toEqual({ error: 'in_progress' });
+  });
 });
 
 describe('setRoundWon', () => {

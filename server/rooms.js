@@ -19,7 +19,7 @@ function createRoom(playerName, socketId) {
   do {
     id = generateRoomId();
     attempts++;
-  } while (_roomsMap.has(id) && attempts <= 10);
+  } while (_roomsMap.has(id) && attempts < 10);
 
   if (_roomsMap.has(id)) {
     // After 10 collisions, signal failure — caller emits room_error
