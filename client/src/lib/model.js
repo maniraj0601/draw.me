@@ -43,7 +43,7 @@ export function predict(canvas, labels) {
 
     const output = _model.predict(batched);
     const scores = Array.from(output.dataSync());
-    output.dispose(); // prevent tensor leak
+    // tf.tidy() disposes all tensors created within it on exit — no manual dispose needed
 
     return scores
       .map((confidence, i) => ({ label: labels[i] || `class_${i}`, confidence }))
