@@ -3,14 +3,8 @@ const { getShuffledWords } = require('./words');
 // Exposed for test teardown only
 const _roomsMap = new Map();
 
-const ADJECTIVES = ['BLUE', 'RED', 'WILD', 'FAST', 'COOL', 'DARK', 'LAZY', 'BOLD', 'KEEN', 'WISE'];
-const ANIMALS   = ['TIGER', 'PANDA', 'EAGLE', 'SHARK', 'COBRA', 'LLAMA', 'OTTER', 'RAVEN', 'MOOSE', 'BISON'];
-
 function generateRoomId() {
-  const adj    = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-  const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
-  const num    = Math.floor(Math.random() * 90) + 10; // 10-99
-  return `${adj}-${animal}-${num}`;
+  return String(Math.floor(Math.random() * 900) + 100); // 100–999
 }
 
 function createRoom(playerName, socketId) {

@@ -8,7 +8,7 @@ export default function Lobby() {
   const navigate   = useNavigate();
   const playerName = sessionStorage.getItem('drawme_player_name') || '';
 
-  const [players, setPlayers]     = useState([]);
+  const [players, setPlayers]     = useState(playerName ? [{ name: playerName, score: 0 }] : []);
   const [copied, setCopied]       = useState(false);
   const [modelReady, setModelReady] = useState(!!getModel());
 
