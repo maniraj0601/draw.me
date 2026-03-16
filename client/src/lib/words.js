@@ -1,0 +1,22 @@
+export const WORDS = [
+  'airplane', 'apple', 'axe', 'banana', 'bicycle',
+  'bird', 'book', 'bridge', 'bus', 'butterfly',
+  'cake', 'camera', 'car', 'cat', 'chair',
+  'clock', 'cloud', 'coffee cup', 'compass', 'computer',
+  'crown', 'cup', 'diamond', 'dog', 'door',
+  'duck', 'ear', 'elephant', 'envelope', 'eye',
+  'face', 'fan', 'fish', 'flag', 'flashlight',
+  'flower', 'foot', 'fork', 'frog', 'guitar',
+  'hammer', 'hand', 'hat', 'helicopter', 'horse',
+  'house', 'key', 'knife', 'ladder', 'lamp',
+  'leaf', 'lightning', 'lion', 'lipstick', 'mailbox',
+  'microphone', 'moon', 'mountain', 'mouse', 'mushroom',
+  'octopus', 'paintbrush', 'palm tree', 'panda', 'pants',
+  'paper clip', 'pencil', 'pizza', 'plane', 'rabbit',
+  'rainbow', 'sailboat', 'scissors', 'shark', 'shoe',
+  'skateboard', 'skull', 'snail', 'snake', 'snowflake',
+  'sock', 'spider', 'star', 'sun', 'syringe',
+  'table', 'telephone', 'tent', 'tiger', 'tooth',
+  'traffic light', 'tree', 'truck', 'umbrella', 'watch',
+  'watermelon', 'whale', 'windmill', 'wine glass', 'zipper'
+];
