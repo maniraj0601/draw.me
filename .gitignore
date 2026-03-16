@@ -1,0 +1,10 @@
+node_modules/
+client/node_modules/
+server/node_modules/
+client/dist/
+.env
+.env.local
+client/.env.local
+server/.env
+.superpowers/
+client/public/model/
