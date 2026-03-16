@@ -29,19 +29,19 @@ export default function ResultModal({ result, playerName }) {
           <>
             <p className="text-6xl mb-3">⏱</p>
             <h2 className="text-4xl font-black text-white">Time's up!</h2>
-            <p className="text-white/80 font-semibold mt-2">No winner this round. The word was <strong>{result.word}</strong>.</p>
+            <p className="text-white/80 font-semibold mt-2">No winner this round. The word was <strong>{result.word.replace(/_/g, ' ')}</strong>.</p>
           </>
         ) : isWinner ? (
           <>
             <p className="text-6xl mb-3">🎉</p>
             <h2 className="text-4xl font-black text-white">You got it!</h2>
-            <p className="text-white/80 font-semibold mt-2">The word was <strong>{result.word}</strong></p>
+            <p className="text-white/80 font-semibold mt-2">The word was <strong>{result.word.replace(/_/g, ' ')}</strong></p>
           </>
         ) : (
           <>
             <p className="text-6xl mb-3">😅</p>
             <h2 className="text-4xl font-black text-white">{result.winner} wins this round!</h2>
-            <p className="text-white/80 font-semibold mt-2">The word was <strong>{result.word}</strong></p>
+            <p className="text-white/80 font-semibold mt-2">The word was <strong>{result.word.replace(/_/g, ' ')}</strong></p>
           </>
         )}
       </div>

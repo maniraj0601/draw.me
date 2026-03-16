@@ -9,14 +9,14 @@ export default function Prediction({ predictions, opponentStatus }) {
         <p className="text-xs font-bold text-warm-700 uppercase tracking-widest mb-3">AI thinks...</p>
         {top ? (
           <>
-            <p className="text-3xl font-black text-warm-800 leading-tight capitalize">{top.label}</p>
+            <p className="text-3xl font-black text-warm-800 leading-tight capitalize">{top.label.replace(/_/g, ' ')}</p>
             <p className="text-sm text-warm-600 font-semibold mt-1">
               {Math.round(top.confidence * 100)}% confident
             </p>
             <div className="flex flex-wrap gap-1 mt-3">
               {rest.map(p => (
                 <span key={p.label} className="bg-warm-200 text-warm-700 text-xs font-bold px-2 py-1 rounded-full capitalize">
-                  {p.label}
+                  {p.label.replace(/_/g, ' ')}
                 </span>
               ))}
             </div>

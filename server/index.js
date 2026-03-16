@@ -10,6 +10,9 @@ const {
 const app    = express();
 const server = http.createServer(app);
 const TARGET_WINS  = 3;
+
+// Auto-cleanup timers for game_over rooms (5 min)
+const cleanupTimers = new Map();
 const ROUND_DURATION = 60; // seconds
 
 const io = new Server(server, {
@@ -92,6 +95,12 @@ io.on('connection', (socket) => {
       room.status = 'game_over';
       setTimeout(() => {
         io.to(roomId).emit('game_over', { winner: winner.name, finalScores: scores });
+        // Schedule room cleanup 5 minutes after game over
+        const timer = setTimeout(() => {
+          removeRoom(room.id);
+          cleanupTimers.delete(room.id);
+        }, 5 * 60 * 1000);
+        cleanupTimers.set(room.id, timer);
       }, 3000);
     } else {
       setTimeout(() => advanceRound(room), 3000);
@@ -114,6 +123,11 @@ io.on('connection', (socket) => {
     } else {
       room.playAgainVotes = null;
       resetRoom(roomId);
+      // Cancel the game_over cleanup timer if a play-again starts
+      if (cleanupTimers.has(roomId)) {
+        clearTimeout(cleanupTimers.get(roomId));
+        cleanupTimers.delete(roomId);
+      }
       io.to(roomId).emit('play_again_start');
     }
   });

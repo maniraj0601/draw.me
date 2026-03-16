@@ -23,11 +23,13 @@ export default function Lobby() {
   }, []);
 
   // Reconnect after page refresh — only re-emit if socket is not already connected
-  // (on fresh navigation from Home, the socket is already connected and room was already joined)
+  // Use rejoin_room (not join_room) so the server can restore mid-game state
   useEffect(() => {
     if (roomId && playerName && !socket.connected) {
       socket.connect();
-      socket.emit('join_room', { roomId, playerName });
+      // Try to rejoin first — server handles both waiting and in-game reconnection.
+      // If the room is gone or expired, server emits room_error.
+      socket.emit('rejoin_room', { roomId, playerName });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -41,15 +43,28 @@ export default function Lobby() {
       });
     };
     const onStartRound = () => navigate(`/game/${roomId}`);
+    const onRoomError = ({ message }) => {
+      // Room gone after page refresh — navigate home with an error
+      sessionStorage.removeItem('drawme_room_id');
+      navigate('/?error=' + encodeURIComponent(message));
+    };
+    const onGameStateRestored = ({ round, word, scores, timeRemaining }) => {
+      // Mid-game reconnect — jump straight to game screen
+      navigate(`/game/${roomId}`);
+    };
 
     socket.on('room_joined', onRoomJoined);
     socket.on('opponent_joined', onOpponentJoined);
     socket.on('start_round', onStartRound);
+    socket.on('room_error', onRoomError);
+    socket.on('game_state_restored', onGameStateRestored);
 
     return () => {
       socket.off('room_joined', onRoomJoined);
       socket.off('opponent_joined', onOpponentJoined);
       socket.off('start_round', onStartRound);
+      socket.off('room_error', onRoomError);
+      socket.off('game_state_restored', onGameStateRestored);
     };
   }, [roomId, navigate]);
 

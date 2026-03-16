@@ -5,7 +5,7 @@ export default function WordBanner({ word, round, targetWins }) {
         Round {round} of {targetWins}
       </span>
       <span className="bg-warm-500 text-white font-black text-xl px-5 py-1 rounded-full tracking-widest uppercase shadow">
-        {word}
+        {word.replace(/_/g, ' ')}
       </span>
     </div>
   );

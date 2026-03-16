@@ -20,3 +20,13 @@ export const WORDS = [
   'traffic_light', 'tree', 'truck', 'umbrella', 'wristwatch',
   'watermelon', 'whale', 'windmill', 'wine_glass', 'zigzag'
 ];
+
+/**
+ * Format a model label for display: replace underscores with spaces, capitalize words.
+ * e.g., "traffic_light" → "Traffic Light"
+ */
+export function displayLabel(label) {
+  return label
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
