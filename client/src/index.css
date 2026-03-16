@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Nunito', sans-serif;
+}
+
+body {
+  background-color: #fef9ec;
+  min-height: 100vh;
+  margin: 0;
+}
