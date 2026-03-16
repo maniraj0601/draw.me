@@ -30,7 +30,7 @@ io.on('connection', (socket) => {
       return socket.emit('room_error', { message: 'Could not generate room — please try again' });
     }
     socket.join(room.id);
-    socket.emit('room_joined', { roomId: room.id, players: room.players });
+    socket.emit('room_joined', { roomId: room.id, players: room.players.map(p => ({ name: p.name, score: p.score })) });
   });
 
   // --- Join room ---
@@ -48,7 +48,7 @@ io.on('connection', (socket) => {
     }
 
     socket.join(roomId);
-    socket.emit('room_joined', { roomId, players: result.players });
+    socket.emit('room_joined', { roomId, players: result.players.map(p => ({ name: p.name, score: p.score })) });
     socket.to(roomId).emit('opponent_joined', { playerName });
   });
 
@@ -104,6 +104,7 @@ io.on('connection', (socket) => {
     if (!room || room.status !== 'game_over') return;
 
     if (!room.playAgainVotes) room.playAgainVotes = new Set();
+    if (room.playAgainVotes.has(socket.id)) return;
     room.playAgainVotes.add(socket.id);
 
     const voter = room.players.find(p => p.socketId === socket.id);
@@ -123,6 +124,7 @@ io.on('connection', (socket) => {
     if (!room) return;
 
     const disconnectedPlayer = room.players.find(p => p.socketId === socket.id);
+    if (!disconnectedPlayer) return;
     disconnectedPlayer._gracePending = true;
 
     const graceTimer = setTimeout(() => {
@@ -160,7 +162,7 @@ io.on('connection', (socket) => {
       ? Math.max(0, Math.ceil((room.roundEndTime - Date.now()) / 1000))
       : 0;
 
-    socket.emit('room_joined', { roomId, players: room.players });
+    socket.emit('room_joined', { roomId, players: room.players.map(p => ({ name: p.name, score: p.score })) });
     socket.emit('game_state_restored', {
       round: room.round,
       word: room.word,
@@ -215,7 +217,7 @@ function startRound(room) {
 
 function advanceRound(room) {
   const fresh = getRoom(room.id);
-  if (!fresh || fresh.status === 'game_over') return;
+  if (!fresh || fresh.status === 'game_over' || fresh.players.length < 2) return;
   startRound(fresh);
 }
 
